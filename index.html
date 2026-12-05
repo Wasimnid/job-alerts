@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Job Alerts</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#17252a;--muted:#5d6d73;--accent:#0f4c5c}
+@media (prefers-color-scheme:dark){:root{--bg:#10171a;--card:#1b262a;--text:#e8eef0;--muted:#9db0b6;--accent:#4fb3c8}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
+h1{margin:0 0 12px}
+input,button,textarea{font:inherit;box-sizing:border-box;width:100%;border-radius:10px;border:1px solid var(--muted);
+  padding:10px;background:var(--card);color:var(--text);margin-bottom:10px}
+button{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+a.job{display:block;background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;color:inherit;text-decoration:none}
+a.job b{color:var(--accent)} small{color:var(--muted);display:block} summary{margin-bottom:10px}
+</style>
+</head>
+<body>
+<h1>Job Alerts</h1>
+<details id="setup">
+  <summary>Notification setup</summary>
+  <p id="status">Open this from your Home Screen icon, then tap the button.</p>
+  <button id="enable">Turn on notifications</button>
+  <textarea id="config" rows="6" readonly hidden></textarea>
+  <button id="copy" hidden>Copy setup code</button>
+</details>
+<input id="filter" type="search" placeholder="Filter by title, company or city">
+<div id="list">Loading...</div>
+<script>
+const $ = id => document.getElementById(id);
+let jobs = [];
+
+function render() {
+  const q = $("filter").value.toLowerCase();
+  const shown = jobs.filter(j => `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q));
+  $("list").replaceChildren(...shown.map(j => {
+    const a = document.createElement("a");
+    a.className = "job"; a.target = "_blank"; a.rel = "noopener";
+    if (/^https?:/i.test(j.link)) a.href = j.link;
+    const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; a.append(el); };
+    add("b", j.title);
+    add("small", `${j.company} · ${j.location}`);
+    add("small", `Found ${new Date(j.found).toLocaleDateString()}${j.source ? " · " + j.source : ""}`);
+    return a;
+  }));
+  if (!shown.length) $("list").textContent = "No jobs to show yet.";
+}
+
+function load() {
+  fetch("jobs.json?t=" + Date.now()).then(r => r.json()).then(d => { jobs = d; render(); })
+    .catch(() => $("list").textContent = "Could not load jobs. Check your connection.");
+}
+$("filter").oninput = render;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+$("enable").onclick = async () => {
+  try {
+    if (!("PushManager" in window)) throw new Error("Add this page to your Home Screen and open it from the icon first (iOS 16.4 or later).");
+    if (await Notification.requestPermission() !== "granted") throw new Error("Notifications were not allowed. Check iPhone Settings > Notifications.");
+    const reg = await navigator.serviceWorker.ready;
+    const pair = await crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, true, ["sign"]);
+    const publicKey = await crypto.subtle.exportKey("raw", pair.publicKey);
+    const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe();
+    const sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: new Uint8Array(publicKey)});
+    $("config").value = JSON.stringify({subscription: sub.toJSON(), privateKey: jwk.d});
+    $("config").hidden = $("copy").hidden = false;
+    $("status").textContent = "Copy the code below into the GitHub secret PUSH_CONFIG. Keep it private. If you tap the button again, replace the secret with the new code.";
+  } catch (e) { $("status").textContent = e.message; }
+};
+$("copy").onclick = () => navigator.clipboard.writeText($("config").value)
+  .then(() => $("copy").textContent = "Copied")
+  .catch(() => $("config").select());
+</script>
+</body>
+</html>
