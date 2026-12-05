@@ -8,57 +8,240 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--text:#17252a;--muted:#5d6d73;--accent:#0f4c5c}
-@media (prefers-color-scheme:dark){:root{--bg:#10171a;--card:#1b262a;--text:#e8eef0;--muted:#9db0b6;--accent:#4fb3c8}}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;
-  padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
-h1{margin:0 0 12px}
-input,button,textarea{font:inherit;box-sizing:border-box;width:100%;border-radius:10px;border:1px solid var(--muted);
-  padding:10px;background:var(--card);color:var(--text);margin-bottom:10px}
-button{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
-a.job{display:block;background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;color:inherit;text-decoration:none}
-a.job b{color:var(--accent)} small{color:var(--muted);display:block} summary{margin-bottom:10px}
+:root{--bg:#f4f6f8;--card:#fff;--text:#17252a;--muted:#5d6d73;--accent:#0f4c5c;--line:#d5dde0}
+@media (prefers-color-scheme:dark){:root{--bg:#10171a;--card:#1b262a;--text:#e8eef0;--muted:#9db0b6;--accent:#4fb3c8;--line:#33444a}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:720px;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 90px)}
+h1{margin:0 0 12px}h2{font-size:1.05rem;margin:20px 0 8px}
+input,select,button,textarea,.btn{font:inherit;width:100%;min-width:0;border-radius:10px;border:1px solid var(--line);
+  padding:10px;background:var(--card);color:var(--text);margin-bottom:8px}
+button.main,.btn.main{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.btn{display:block;text-align:center;text-decoration:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+a.card{display:block;color:inherit;text-decoration:none}
+a.card b{color:var(--accent)}
+small{color:var(--muted);display:block}
+.pay{font-weight:600;font-size:.9rem}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding:6px 4px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{flex:1;border:0;background:none;color:var(--muted);font-size:.78rem;margin:0;padding:10px 2px}
+nav button[aria-current=page]{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
-<h1>Job Alerts</h1>
-<details id="setup">
-  <summary>Notification setup</summary>
-  <p id="status">Open this from your Home Screen icon, then tap the button.</p>
-  <button id="enable">Turn on notifications</button>
-  <textarea id="config" rows="6" readonly hidden></textarea>
-  <button id="copy" hidden>Copy setup code</button>
-</details>
-<input id="filter" type="search" placeholder="Filter by title, company or city">
-<div id="list">Loading...</div>
+<h1 id="title">Home</h1>
+
+<section id="home">
+  <small>Top 10 recent jobs: highest listed salary first, then your target companies, then newest.</small><p></p>
+  <div id="homeList">Loading...</div>
+</section>
+
+<section id="all" hidden>
+  <input id="fTitle" type="search" placeholder="Job title">
+  <div class="row"><input id="fCompany" type="search" placeholder="Company"><input id="fLocation" type="search" placeholder="Location"></div>
+  <div class="row">
+    <input id="fSalary" type="number" inputmode="numeric" placeholder="Min AED/month">
+    <select id="fDate" aria-label="Date">
+      <option value="92">Last 3 months</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option><option value="1">Last 24 hours</option>
+    </select>
+  </div>
+  <small id="count"></small><p></p>
+  <div id="allList"></div>
+</section>
+
+<section id="targets" hidden>
+  <div class="row">
+    <select id="group" aria-label="Company group"><option value="">All groups</option></select>
+    <input id="cSearch" type="search" placeholder="Search company">
+  </div>
+  <select id="company" aria-label="Company"></select>
+  <div id="portal"></div>
+  <h2 id="tHead"></h2>
+  <div id="tList"></div>
+</section>
+
+<section id="profile" hidden>
+  <div class="card">Files are saved only on this device and are never uploaded to GitHub or anywhere else.
+    <small>Keep your original copies. Deleting the app icon or its website data removes the files here.</small></div>
+  <h2>Resumes</h2>
+  <div id="Resume"></div>
+  <label class="btn main">Add resume<input type="file" data-kind="Resume" accept=".pdf,.doc,.docx" multiple hidden></label>
+  <h2>Cover letters</h2>
+  <div id="Cover"></div>
+  <label class="btn main">Add cover letter<input type="file" data-kind="Cover" accept=".pdf,.doc,.docx" multiple hidden></label>
+  <p id="fileMsg" role="status"></p>
+  <details>
+    <summary>Notification setup</summary>
+    <p id="status">Open this from your Home Screen icon, then tap the button. If notifications already work, you don't need to do this again.</p>
+    <button id="enable">Turn on notifications</button>
+    <textarea id="config" rows="6" readonly hidden></textarea>
+    <button id="copy" hidden>Copy setup code</button>
+  </details>
+</section>
+
+<nav>
+  <button data-tab="home" aria-current="page">Home</button>
+  <button data-tab="all">All Jobs</button>
+  <button data-tab="targets">Target Companies</button>
+  <button data-tab="profile">My Profile</button>
+</nav>
+
 <script>
+const COMPANIES = [{"n":"Microsoft","g":"Multinationals","a":["Microsoft"],"u":"https://jobs.careers.microsoft.com"},{"n":"Google","g":"Multinationals","a":["Google"],"u":"https://careers.google.com"},{"n":"IBM","g":"Multinationals","a":["IBM"],"u":"https://ibm.com/careers"},{"n":"ABB","g":"Multinationals","a":["ABB"],"u":"https://new.abb.com/careers"},{"n":"Halliburton","g":"Multinationals","a":["Halliburton"],"u":"https://careers.halliburton.com"},{"n":"Landmark Group","g":"Multinationals","a":["Landmark Group"],"u":"https://landmarkgroup.com/ae/en/careers"},{"n":"Shell","g":"Multinationals","a":["Shell"],"u":"https://shell.com/careers"},{"n":"Unilever","g":"Multinationals","a":["Unilever"],"u":"https://unilever.com/careers"},{"n":"Nestlé","g":"Multinationals","a":["Nestlé"],"u":"https://nestle.com/jobs"},{"n":"Amazon / AWS","g":"Multinationals","a":["Amazon","AWS","Amazon Web Services"],"u":"https://amazon.jobs"},{"n":"Siemens","g":"Multinationals","a":["Siemens"],"u":"https://jobs.siemens.com"},{"n":"SLB (Schlumberger)","g":"Multinationals","a":["SLB","Schlumberger"],"u":"https://careers.slb.com"},{"n":"Procter & Gamble (P&G)","g":"Multinationals","a":["Procter & Gamble","P&G"],"u":"https://pgcareers.com"},{"n":"DHL","g":"Multinationals","a":["DHL"],"u":"https://dhl.com/careers"},{"n":"GE (General Electric)","g":"Multinationals","a":["GE","General Electric"],"u":"https://ge.com/careers"},{"n":"Huawei","g":"Multinationals","a":["Huawei"],"u":"https://huawei.com/en/careers"},{"n":"Emerson Electric","g":"Multinationals","a":["Emerson Electric"],"u":"https://emerson.com/careers"},{"n":"Accenture","g":"Multinationals","a":["Accenture"],"u":"https://accenture.com/ae-en/careers"},{"n":"McKinsey & Company","g":"Multinationals","a":["McKinsey"],"u":"https://mckinsey.com/careers"},{"n":"Boston Consulting Group (BCG)","g":"Multinationals","a":["Boston Consulting Group","BCG"],"u":"https://bcg.com/careers"},{"n":"Schneider Electric","g":"Multinationals","a":["Schneider Electric"],"u":"https://se.com/careers"},{"n":"Honeywell","g":"Multinationals","a":["Honeywell"],"u":"https://careers.honeywell.com"},{"n":"Marriott International","g":"Multinationals","a":["Marriott"],"u":"https://jobs.marriott.com"},{"n":"FedEx","g":"Multinationals","a":["FedEx"],"u":"https://careers.fedex.com"},{"n":"Ministry of Education","g":"Government","a":["Ministry of Education"],"u":"https://jobs.moe.gov.ae"},{"n":"Ministry of Finance","g":"Government","a":["Ministry of Finance"],"u":"https://mof.gov.ae/en/careers"},{"n":"Federal Authority for Identity Citizenship Customs & Port Security","g":"Government","a":["Federal Authority for Identity"],"u":"https://icp.gov.ae/en/careers"},{"n":"Dubai Government (Dubai Careers portal)","g":"Government","a":["Government of Dubai","Dubai Government"],"u":"https://dubaicareers.ae"},{"n":"Roads and Transport Authority (RTA)","g":"Government","a":["Roads and Transport Authority","RTA"],"u":"https://jobs.dubaicareers.ae"},{"n":"Dubai Culture & Arts Authority","g":"Government","a":["Dubai Culture & Arts Authority"],"u":"https://dubaicareers.ae"},{"n":"Financial Audit Authority – Dubai","g":"Government","a":["Financial Audit Authority – Dubai"],"u":"https://dubaicareers.ae"},{"n":"Dubai Health Authority (DHA)","g":"Government","a":["Dubai Health Authority","DHA"],"u":"https://dha.gov.ae/en/dhahealthcareers"},{"n":"Dubai Electricity & Water Authority (DEWA)","g":"Government","a":["Dubai Electricity & Water Authority","DEWA"],"u":"https://dewa.gov.ae/en/about/careers"},{"n":"Mubadala Investment Company","g":"Government","a":["Mubadala Investment Company"],"u":"https://careers.mubadala.com"},{"n":"AD Ports Group (Abu Dhabi Ports)","g":"Government","a":["AD Ports","Abu Dhabi Ports"],"u":"https://www.adportsgroup.com/en/careers"},{"n":"Etihad Rail","g":"Government","a":["Etihad Rail"],"u":"https://etihadrail.ae/en/careers"},{"n":"Dubai Holding","g":"Government","a":["Dubai Holding"],"u":"https://dubaiholding.com/careers"},{"n":"TECOM Group (Dubai Holding subsidiary)","g":"Government","a":["TECOM Group","Dubai Holding subsidiary"],"u":"https://tecomgroup.ae/en/careers"},{"n":"Wasl Asset Management Group","g":"Government","a":["Wasl Asset Management Group"],"u":"https://careers.wasl.ae"},{"n":"Istithmar World","g":"Government","a":["Istithmar World"],"u":"https://istithmar.ae/careers"},{"n":"ENOC (Emirates National Oil Company)","g":"Government","a":["ENOC","Emirates National Oil"],"u":"https://enoc.com/en/careers"},{"n":"Sharjah National Oil Corporation (SNOC)","g":"Government","a":["Sharjah National Oil Corporation","SNOC"],"u":"https://snoc.ae/careers"},{"n":"IFZA (International Free Zone Authority)","g":"Government","a":["IFZA","International Free Zone Authority"],"u":"https://careers.ifza.com"},{"n":"Dubai Municipality","g":"Government","a":["Dubai Municipality"],"u":"https://dm.gov.ae/en/OpenData/Pages/Careers"},{"n":"Masdar (Abu Dhabi Future Energy Co.)","g":"Government","a":["Masdar","Abu Dhabi Future Energy Co."],"u":"https://masdar.ae/en/masdar/careers"},{"n":"Abu Dhabi Investment Authority (ADIA)","g":"Government","a":["Abu Dhabi Investment Authority","ADIA"],"u":"https://adia.ae/en/careers"},{"n":"DIFC (Dubai International Financial Centre)","g":"Government","a":["DIFC","Dubai International Financial Centre"],"u":"https://difc.ae/careers"},{"n":"Sharjah Investment & Development Authority (Shurooq)","g":"Government","a":["Sharjah Investment & Development Authority","Shurooq"],"u":"https://shurooq.gov.ae/en/about/careers"},{"n":"Dubai Airport Free Zone (DAFZA)","g":"Government","a":["Dubai Airport Free Zone","DAFZA"],"u":"https://dafza.gov.ae/en/about-dafza/careers"},{"n":"General Civil Aviation Authority (GCAA)","g":"Government","a":["General Civil Aviation Authority","GCAA"],"u":"https://elon.fa.em8.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs"},{"n":"ADNOC","g":"UAE groups","a":["ADNOC"],"u":"https://jobs.adnoc.ae"},{"n":"DP World","g":"UAE groups","a":["DP World"],"u":"https://dpworld.com/en/uae/careers"},{"n":"Emirates Group","g":"UAE groups","a":["Emirates Group"],"u":"https://emiratesgroupcareers.com"},{"n":"Emirates Flight Catering","g":"UAE groups","a":["Emirates Flight Catering"],"u":"https://emiratesflightcatering.com/careers"},{"n":"Abu Dhabi National Energy (TAQA)","g":"UAE groups","a":["TAQA","Abu Dhabi National Energy"],"u":"https://taqa.com/en/careers"},{"n":"Dubai Airports","g":"UAE groups","a":["Dubai Airports"],"u":"https://dubaiairports.ae/careers"},{"n":"e& (Etisalat)","g":"UAE groups","a":["e&","Etisalat"],"u":"https://careers.etisalat.ae"},{"n":"du (EITC)","g":"UAE groups","a":["du","EITC","Emirates Integrated Telecommunications"],"u":"https://du.ae/en/about/careers"},{"n":"G42 (Group 42)","g":"UAE groups","a":["G42","Group 42"],"u":"https://g42.ai/careers"},{"n":"Emaar Properties","g":"UAE groups","a":["Emaar"],"u":"https://emaar.com/en/careers"},{"n":"DAMAC Properties","g":"UAE groups","a":["DAMAC"],"u":"https://damacproperties.com/en/about/careers"},{"n":"Aldar Properties","g":"UAE groups","a":["Aldar"],"u":"https://aldar.com/en/careers"},{"n":"Nakheel","g":"UAE groups","a":["Nakheel"],"u":"https://nakheel.com/en/careers"},{"n":"Majid Al Futtaim","g":"UAE groups","a":["Majid Al Futtaim"],"u":"https://majidalfuttaim.com/en/careers"},{"n":"Al Futtaim Group","g":"UAE groups","a":["Al Futtaim"],"u":"https://careers.alfuttaim.com"},{"n":"Mediclinic Middle East","g":"UAE groups","a":["Mediclinic Middle East"],"u":"https://mediclinic.ae/en/about/careers"},{"n":"NMC Healthcare","g":"UAE groups","a":["NMC Healthcare"],"u":"https://nmchealthcare.ae/careers"},{"n":"GEMS Education","g":"UAE groups","a":["GEMS Education"],"u":"https://gemseducation.com/careers"},{"n":"Jumeirah Group","g":"UAE groups","a":["Jumeirah Group"],"u":"https://jumeirah.com/en/jumeirah-group/careers"},{"n":"Rotana Hotels","g":"UAE groups","a":["Rotana Hotels"],"u":"https://rotana.com/careers"},{"n":"Transguard Group","g":"UAE groups","a":["Transguard Group"],"u":"https://transguardgroup.com/careers"},{"n":"Agility Logistics UAE","g":"UAE groups","a":["Agility Logistics UAE"],"u":"https://agility.com/en/careers"},{"n":"Aramex UAE","g":"UAE groups","a":["Aramex"],"u":"https://aramex.com/ae/en/careers"},{"n":"Serco Middle East","g":"UAE groups","a":["Serco Middle East"],"u":"https://serco.com/en-gb/careers"},{"n":"Ali & Sons Holding LLC","g":"UAE groups","a":["Ali & Sons Holding LLC"],"u":"https://www.ali-sons.com/careers"},{"n":"Gargash Group","g":"UAE groups","a":["Gargash Group"],"u":"https://www.gargash.ae/careers"},{"n":"Index Holding","g":"UAE groups","a":["Index Holding"],"u":"https://www.indexholding.ae/careers"},{"n":"Mohebi Martin Brower Logistics LLC","g":"UAE groups","a":["Mohebi Martin Brower Logistics LLC"],"u":"https://www.mmblogistics.com/careers"},{"n":"Chalhoub Group","g":"UAE groups","a":["Chalhoub Group"],"u":"https://www.chalhoubgroup.com/en/careers"},{"n":"Sobha Realty","g":"UAE groups","a":["Sobha Realty"],"u":"https://www.sobharealty.com/careers"},{"n":"Azizi Developments","g":"UAE groups","a":["Azizi Developments"],"u":"https://www.azizidevelopments.com/careers"},{"n":"Danube Group","g":"UAE groups","a":["Danube"],"u":"https://www.danubehome.com/careers"},{"n":"Binghatti","g":"UAE groups","a":["Binghatti"],"u":"https://www.binghatti.com/careers"},{"n":"NMDC Group","g":"Other companies","a":["NMDC Group"],"u":""},{"n":"Choithram & Sons","g":"Other companies","a":["Choithram"],"u":""},{"n":"Al Marwan","g":"Other companies","a":["Al Marwan"],"u":""},{"n":"iKonsult Recruitment Solutions","g":"Other companies","a":["iKonsult Recruitment Solutions"],"u":""},{"n":"M.A.H.Y KOORY & Co","g":"Other companies","a":["M.A.H.Y KOORY & Co"],"u":""},{"n":"Saudi German Hospitals Group","g":"Other companies","a":["Saudi German Hospitals Group"],"u":""},{"n":"Ejjeh","g":"Other companies","a":["Ejjeh"],"u":""},{"n":"UNIGRAF","g":"Other companies","a":["UNIGRAF"],"u":""},{"n":"Eco Driving","g":"Other companies","a":["Eco Driving"],"u":""},{"n":"Zanaya Shipping Services","g":"Other companies","a":["Zanaya Shipping Services"],"u":""},{"n":"Sharaf Shipping Agency","g":"Other companies","a":["Sharaf Shipping Agency"],"u":""},{"n":"GMT Global Manufacture","g":"Other companies","a":["GMT Global Manufacture"],"u":""},{"n":"A&A Associates","g":"Other companies","a":["A&A Associates"],"u":"https://aaconsultancy.ae/dubai/careers"},{"n":"Akaar Global","g":"Other companies","a":["Akaar Global"],"u":""},{"n":"Sirius Aviation Capital","g":"Other companies","a":["Sirius Aviation Capital"],"u":""},{"n":"Bloomfield Partners","g":"Other companies","a":["Bloomfield Partners"],"u":""},{"n":"Great Homes","g":"Other companies","a":["Great Homes"],"u":""},{"n":"HeadHunters","g":"Other companies","a":["HeadHunters"],"u":""},{"n":"DFL International Logistics","g":"Other companies","a":["DFL International Logistics"],"u":""},{"n":"Aykon Global","g":"Other companies","a":["Aykon Global"],"u":""},{"n":"Green Apple Shipping","g":"Other companies","a":["Green Apple Shipping"],"u":""},{"n":"InZone","g":"Other companies","a":["InZone"],"u":""},{"n":"Emifast","g":"Other companies","a":["Emifast"],"u":""},{"n":"Tawzif","g":"Other companies","a":["Tawzif"],"u":""},{"n":"Gulf United FC","g":"Other companies","a":["Gulf United FC"],"u":""},{"n":"Rödl Middle East","g":"Other companies","a":["Rödl Middle East"],"u":""},{"n":"Danube Building Materials Group","g":"Other companies","a":["Danube Building Materials Group"],"u":""},{"n":"Autoshinka Group of Companies","g":"Other companies","a":["Autoshinka Group of Companies"],"u":""},{"n":"Flexway Manufacturing","g":"Other companies","a":["Flexway Manufacturing"],"u":""},{"n":"Hilton","g":"Other companies","a":["Hilton"],"u":""},{"n":"Unibal Group","g":"Other companies","a":["Unibal Group"],"u":""},{"n":"Elite Group Holding","g":"Other companies","a":["Elite Group Holding"],"u":""},{"n":"Dubai Euro Group","g":"Other companies","a":["Dubai Euro Group"],"u":""},{"n":"Gulf Model School","g":"Other companies","a":["Gulf Model School"],"u":""},{"n":"Reportage Properties","g":"Other companies","a":["Reportage Properties"],"u":""},{"n":"EDRAJ Properties","g":"Other companies","a":["EDRAJ Properties"],"u":""},{"n":"FAMA Group","g":"Other companies","a":["FAMA Group"],"u":""},{"n":"Filtrona","g":"Other companies","a":["Filtrona"],"u":""},{"n":"Kingston Stanley","g":"Other companies","a":["Kingston Stanley"],"u":""},{"n":"Carter Knight","g":"Other companies","a":["Carter Knight"],"u":""},{"n":"Deloitte","g":"Big 10 audit firms","a":["Deloitte"],"u":"https://middleeastjobs.deloitte.com"},{"n":"PwC","g":"Big 10 audit firms","a":["PwC","PricewaterhouseCoopers"],"u":"https://pwc.com/m1/en/careers"},{"n":"EY","g":"Big 10 audit firms","a":["EY","Ernst & Young"],"u":"https://ey.com/en_ae/careers"},{"n":"KPMG","g":"Big 10 audit firms","a":["KPMG"],"u":"https://kpmg.com/ae/en/home/careers"},{"n":"BDO","g":"Big 10 audit firms","a":["BDO"],"u":"https://bdo.ae/careers"},{"n":"RSM","g":"Big 10 audit firms","a":["RSM"],"u":"https://rsm.global/uae/career"},{"n":"Grant Thornton","g":"Big 10 audit firms","a":["Grant Thornton"],"u":"https://careers.grantthornton.ae"},{"n":"Crowe","g":"Big 10 audit firms","a":["Crowe"],"u":"https://crowe.ae/careers"},{"n":"Baker Tilly","g":"Big 10 audit firms","a":["Baker Tilly"],"u":"https://bakertilly.ae/careers/vacancies"},{"n":"Forvis Mazars","g":"Big 10 audit firms","a":["Forvis Mazars","Mazars"],"u":"https://forvismazars.com/ae/en/join-us"},{"n":"PKF UAE","g":"Next 20 firms","a":["PKF UAE"],"u":"https://pkfuae.com/career-opportunities"},{"n":"HLB HAMT","g":"Next 20 firms","a":["HLB HAMT"],"u":"https://hlbhamt.com/career"},{"n":"Kreston Menon (formerly Morison Menon)","g":"Next 20 firms","a":["Kreston Menon","Morison Menon"],"u":"https://krestonmenon.com/careers"},{"n":"Farahat & Co","g":"Next 20 firms","a":["Farahat & Co"],"u":"https://farahatco.com/careers"},{"n":"BMS Auditing","g":"Next 20 firms","a":["BMS Auditing"],"u":"https://bmsauditing.com/careers"},{"n":"KGRN Chartered Accountants","g":"Next 20 firms","a":["KGRN Chartered Accountants"],"u":"https://kgrnaudit.com/career"},{"n":"Reyson Badger","g":"Next 20 firms","a":["Reyson Badger"],"u":"https://reyson.ae/careers"},{"n":"ebs Chartered Accountants","g":"Next 20 firms","a":["ebs Chartered Accountants"],"u":"https://ebs.ae/careers"},{"n":"Hallmark Auditors","g":"Next 20 firms","a":["Hallmark Auditors"],"u":"https://hallmarkauditors.com/career"},{"n":"CDA Audit","g":"Next 20 firms","a":["CDA Audit"],"u":"https://cdaaudit.com/careers"},{"n":"JAXA Chartered Accountants","g":"Next 20 firms","a":["JAXA Chartered Accountants"],"u":"https://jaxaauditors.com/careers"},{"n":"Jitendra Chartered Accountants","g":"Next 20 firms","a":["Jitendra Chartered Accountants"],"u":"https://jcaca.ae/careers"},{"n":"AA Consultancy","g":"Next 20 firms","a":["AA Consultancy"],"u":"https://aaconsultancy.ae/careers"},{"n":"Premier Auditing & Accounting (PAA)","g":"Next 20 firms","a":["Premier Auditing"],"u":"https://premierauditing.com/careers"},{"n":"Alliott Hadi Shahid","g":"Next 20 firms","a":["Alliott Hadi Shahid"],"u":"https://alliotths.com/careers"},{"n":"Emirates Chartered Accountants Group","g":"Next 20 firms","a":["Emirates Chartered Accountants Group"],"u":"https://emiratesca.com/careers"},{"n":"Puthran Chartered Accountants","g":"Next 20 firms","a":["Puthran Chartered Accountants"],"u":"https://puthranaudit.com"},{"n":"Now Consultant","g":"Next 20 firms","a":["Now Consultant"],"u":"https://nowconsultant.com/careers"},{"n":"SAIF Chartered Accountants","g":"Next 20 firms","a":["SAIF Chartered Accountants"],"u":"https://saifca.ae/careers"}];
 const $ = id => document.getElementById(id);
 let jobs = [];
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const norm = s => (s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+const matches = (job, co) => {
+  const c = norm(job.company);
+  return co.a.some(x => { const a = norm(x);
+    return c === a || (a !== "du" && (c.startsWith(a + " ") || (a.length > 4 && ` ${c} `.includes(` ${a} `)))); });
+};
+const isTarget = j => COMPANIES.some(c => matches(j, c));
+const when = j => Date.parse(j.posted || j.found) || 0;
+const age = j => (Date.now() - when(j)) / 864e5;
 
-function render() {
-  const q = $("filter").value.toLowerCase();
-  const shown = jobs.filter(j => `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q));
-  $("list").replaceChildren(...shown.map(j => {
-    const a = document.createElement("a");
-    a.className = "job"; a.target = "_blank"; a.rel = "noopener";
-    if (/^https?:/i.test(j.link)) a.href = j.link;
-    const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; a.append(el); };
-    add("b", j.title);
-    add("small", `${j.company} · ${j.location}`);
-    add("small", `Found ${new Date(j.found).toLocaleDateString()}${j.source ? " · " + j.source : ""}`);
-    return a;
-  }));
-  if (!shown.length) $("list").textContent = "No jobs to show yet.";
+// Monthly salary in AED (approximate), 0 when not listed or in an unsupported currency.
+function monthly(j) {
+  const v = Number(j.salary_max || j.salary_min) || 0;
+  const rate = {"": 1, AED: 1, USD: 3.6725}[(j.salary_currency || "").toUpperCase()] || 0;
+  const per = {YEAR: 1 / 12, MONTH: 1, WEEK: 52 / 12, DAY: 22, HOUR: 173}[(j.salary_period || "").toUpperCase()];
+  return v * rate * (per ?? (v > 150000 ? 1 / 12 : 1));
 }
+function payText(j) {
+  const n = [j.salary_min, j.salary_max].filter(Boolean).map(v => Number(v).toLocaleString());
+  if (!n.length) return "";
+  return `${j.salary_currency || ""} ${[...new Set(n)].join(" - ")}${j.salary_period ? " per " + j.salary_period.toLowerCase() : ""}`.trim();
+}
+
+function card(j) {
+  const a = el("a", "", "card");
+  a.target = "_blank"; a.rel = "noopener";
+  if (/^https?:/i.test(j.link)) a.href = j.link;
+  a.append(el("b", j.title), el("small", `${j.company} · ${j.location}`));
+  if (payText(j)) a.append(el("div", payText(j), "pay"));
+  a.append(el("small", `${j.posted ? "Posted" : "Found"} ${new Date(when(j)).toLocaleDateString("en-GB", {day: "numeric", month: "short"})}`
+    + (j.source ? " · " + j.source : "") + (isTarget(j) ? " · ★ Target company" : "")));
+  return a;
+}
+const show = (id, list, empty) => $(id).replaceChildren(...(list.length ? list.map(card) : [el("p", empty)]));
+
+function renderHome() {
+  const rank = (a, b) => monthly(b) - monthly(a) || isTarget(b) - isTarget(a) || when(b) - when(a);
+  const recent = jobs.filter(j => age(j) <= 7).sort(rank);
+  const older = jobs.filter(j => age(j) > 7).sort((a, b) => when(b) - when(a));
+  show("homeList", [...recent, ...older].slice(0, 10), "No jobs yet.");
+}
+function renderAll() {
+  const has = (v, id) => (v || "").toLowerCase().includes($(id).value.trim().toLowerCase());
+  const min = Number($("fSalary").value) || 0;
+  const list = jobs.filter(j => has(j.title, "fTitle") && has(j.company, "fCompany") && has(j.location, "fLocation")
+    && (!min || monthly(j) >= min) && age(j) <= Number($("fDate").value)).sort((a, b) => when(b) - when(a));
+  $("count").textContent = `${list.length} job(s)` + (min ? " · jobs without a listed salary are hidden" : "");
+  show("allList", list, "No jobs match these filters.");
+}
+function fillCompanies() {
+  const q = norm($("cSearch").value), g = $("group").value, keep = $("company").value;
+  const list = COMPANIES.filter(c => (!g || c.g === g) && c.a.concat(c.n).some(x => norm(x).includes(q)))
+    .map(c => ({c, n: jobs.filter(j => matches(j, c)).length}))
+    .sort((a, b) => b.n - a.n || a.c.n.localeCompare(b.c.n));
+  $("company").replaceChildren(new Option(`All listed companies (${list.length})`, ""),
+    ...list.map(x => new Option(x.n ? `${x.c.n} (${x.n})` : x.c.n, x.c.n)));
+  if (list.some(x => x.c.n === keep)) $("company").value = keep;
+  else if (q && list.length === 1) $("company").value = list[0].c.n;
+  renderTargets();
+}
+function renderTargets() {
+  const co = COMPANIES.find(c => c.n === $("company").value), g = $("group").value;
+  const pool = co ? [co] : COMPANIES.filter(c => !g || c.g === g);
+  $("portal").replaceChildren();
+  if (co) {
+    const a = el("a", co.u ? "Open career portal" : "Search for career page", "btn main");
+    a.target = "_blank"; a.rel = "noopener";
+    a.href = co.u || "https://www.google.com/search?q=" + encodeURIComponent(co.n + " UAE careers official site");
+    $("portal").append(a);
+  }
+  $("tHead").textContent = co ? `Latest finance jobs: ${co.n}` : "Latest finance jobs at target companies";
+  show("tList", jobs.filter(j => pool.some(c => matches(j, c))).sort((a, b) => when(b) - when(a)),
+    "None found by the daily search yet. Check the company's career page too.");
+}
+[...new Set(COMPANIES.map(c => c.g))].forEach(g => $("group").add(new Option(g, g)));
+["fTitle", "fCompany", "fLocation", "fSalary", "fDate"].forEach(id => $(id).oninput = renderAll);
+$("group").onchange = $("cSearch").oninput = fillCompanies;
+$("company").onchange = renderTargets;
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.toggleAttribute("aria-current", false));
+  b.setAttribute("aria-current", "page");
+  document.querySelectorAll("section").forEach(s => s.hidden = s.id !== b.dataset.tab);
+  $("title").textContent = b.textContent;
+  scrollTo(0, 0);
+});
 
 function load() {
-  fetch("jobs.json?t=" + Date.now()).then(r => r.json()).then(d => { jobs = d; render(); })
-    .catch(() => $("list").textContent = "Could not load jobs. Check your connection.");
+  fetch("jobs.json?t=" + Date.now()).then(r => r.json()).then(d => {
+    jobs = d.filter(j => (Date.now() - Date.parse(j.found)) / 864e5 <= 92);
+    renderHome(); renderAll(); fillCompanies();
+  }).catch(() => $("homeList").textContent = "Could not load jobs. Check your connection.");
 }
-$("filter").oninput = render;
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 load();
 
+// ---- Documents, kept in this device's own storage ----
+const db = new Promise((ok, bad) => {
+  const r = indexedDB.open("job-alerts-files", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("files", {keyPath: "id", autoIncrement: true});
+  r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
+});
+async function store(mode, work) {
+  const tx = (await db).transaction("files", mode);
+  const req = work(tx.objectStore("files"));
+  return new Promise((ok, bad) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => bad(tx.error); });
+}
+let urls = [];
+async function renderFiles() {
+  const files = await store("readonly", s => s.getAll());
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  for (const kind of ["Resume", "Cover"]) {
+    const nodes = files.filter(f => f.kind === kind).map(f => {
+      const file = new File([f.data], f.name, {type: f.type});
+      const url = URL.createObjectURL(file); urls.push(url);
+      const box = el("div", "", "card");
+      box.append(el("b", f.name), el("small", `${Math.ceil(file.size / 1024)} KB · added ${new Date(f.added).toLocaleDateString("en-GB")}`));
+      const view = el("a", "View", "btn"); view.href = url; view.target = "_blank";
+      if (!/\.pdf$/i.test(f.name)) view.download = f.name;
+      const share = el("button", "Share / Save");
+      share.onclick = () => navigator.canShare?.({files: [file]})
+        ? navigator.share({files: [file]}).catch(() => {})
+        : Object.assign(el("a"), {href: url, download: f.name}).click();
+      const del = el("button", "Delete");
+      del.onclick = async () => { if (confirm(`Delete ${f.name}?`)) { await store("readwrite", s => s.delete(f.id)); renderFiles(); } };
+      const row = el("div", "", "row"); row.append(view, share);
+      box.append(row, del);
+      return box;
+    });
+    $(kind).replaceChildren(...(nodes.length ? nodes : [el("small", "Nothing added yet.")]));
+  }
+}
+document.querySelectorAll("input[type=file]").forEach(input => input.onchange = async () => {
+  $("fileMsg").textContent = "";
+  try {
+    for (const f of input.files) {
+      if (!/\.(pdf|docx?)$/i.test(f.name)) throw new Error("Only PDF and Word files can be added.");
+      const data = await f.arrayBuffer();
+      await store("readwrite", s => s.add({kind: input.dataset.kind, name: f.name, type: f.type, data, added: Date.now()}));
+    }
+    navigator.storage?.persist?.();
+  } catch (e) { $("fileMsg").textContent = "Could not save: " + (e?.message || "storage is unavailable"); }
+  input.value = "";
+  renderFiles();
+});
+renderFiles().catch(() => $("fileMsg").textContent = "File storage is not available in this browser.");
+
+// ---- Notifications ----
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
